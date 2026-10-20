@@ -57,9 +57,9 @@ PlanetaryEphemeris.jl uses the correct values.
 | Rate of the lunar node longitude Ω | Eq. (21) | 1934°08′10″.549 | 1934°08′10″.539 | `coeffs_Ω_A` (`src/orientation.jl`) |
 | Amplitude of the nutation in longitude Δψ | Eq. (22) | −17″.206262 | −17″.1996 | `coeff_Δψ` (`src/orientation.jl`) |
 | Amplitude of the nutation in obliquity Δε | Eq. (22) | 9″.205348 | 9″.2025 | `coeff_Δϵ` (`src/orientation.jl`) |
-| Right ascension of the Sun's pole | Table 9 | 268.13° | 286.13° | `α_p_sun` (`src/constants.jl`) |
-| Earth's J4 | Table 10 | −1.616×10⁻⁶ | −1.619898×10⁻⁶ | `J4E` (`src/constants.jl`) |
-| Degree of the Earth's zonal harmonics | Section III.B, Table 10 | 4 (no J5) | 5, J5 = −2.277345×10⁻⁷ | `J5E`, `n1SEM` (`src/constants.jl`) |
+| Right ascension of the Sun's pole | Table 9 | 268.13° | 286.13° | `SUNPOLERA` (`scripts/de430ic.jl`, `data/de430params.txt`) |
+| Earth's J4 | Table 10 | −1.616×10⁻⁶ | −1.619898×10⁻⁶ | `J4E` (`data/de430params.txt`) |
+| Degree of the Earth's zonal harmonics | Section III.B, Table 10 | 4 (no J5) | 5, J5 = −2.277345×10⁻⁷ | `J5E` (`data/de430params.txt`), `n1SEM` (`src/DE430/params.jl`) |
 
 The correct values of Ω and of the nutation amplitudes are those of the IAU 1980 nutation
 model, also printed in Park et al. (2021) for DE440/DE441.

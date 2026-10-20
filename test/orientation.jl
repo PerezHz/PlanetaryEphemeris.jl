@@ -269,33 +269,36 @@ end
     end
 
     @testset "Moments of inertia" begin
+        consts = DE430Constants{Float64}(joinpath(pkgdir(PlanetaryEphemeris), "data",
+            "de430params.txt"))
+        GM, R_moon, K2M, ITM_und, I_c = consts.GM, consts.R_moon, consts.K2M,
+            consts.ITM_und, consts.I_c
+        mR2 = GM[mo]*R_moon^2
         # Undistorted total moment of inertia, eqs. (37)-(38) and Table 11
-        A_T, B_T, C_T = PE.A_T, PE.B_T, PE.C_T
+        A_T, B_T, C_T = ITM_und[1, 1]/mR2, ITM_und[2, 2]/mR2, ITM_und[3, 3]/mR2
         @test (C_T - A_T)/B_T ≈ 6.3102131934887270E-04 rtol = 1e-10
         @test (B_T - A_T)/C_T ≈ 2.2773171480091860E-04 rtol = 1e-10
         @test C_T - (A_T + B_T)/2 ≈ 2.0321568464952570E-04 rtol = 1e-10
         # Second zonal harmonic of the undistorted total moment of inertia, eq. (30)
-        mR2 = μ[mo]*R_moon^2
         @test (ITM_und[3, 3] - (ITM_und[1, 1] + ITM_und[2, 2])/2)/mR2 ≈ 2.0321568464952570E-04 rtol = 1e-10
         @test isdiag(ITM_und)
         # Core moment of inertia, eq. (39) and Table 11
-        @test isdiag(PE.I_c)
-        @test PE.I_c[1, 1] == PE.I_c[2, 2]
-        @test PE.I_c[3, 3]/mR2 ≈ 0.0007*C_T rtol = 1e-14
-        @test (PE.I_c[3, 3] - PE.I_c[1, 1])/PE.I_c[3, 3] ≈ 2.4623904789198150E-04 rtol = 1e-10
+        @test isdiag(I_c)
+        @test I_c[1, 1] == I_c[2, 2]
+        @test I_c[3, 3]/mR2 ≈ 0.0007*C_T rtol = 1e-14
+        @test (I_c[3, 3] - I_c[1, 1])/I_c[3, 3] ≈ 2.4623904789198150E-04 rtol = 1e-10
 
         # Time-dependent part of the mantle moment of inertia, eq. (41)
-        consts = DE430Constants()
         x, y, z = -8.0817735147818490E-04, -1.9946299854970130E-03, -1.0872626830706890E-03
         m1 = ITM1(x, y, z, consts)
         @test issymmetric(m1)
         @test abs(tr(m1)) ≤ 1e-14*maximum(abs, m1)
-        @test m1[1, 2] ≈ -(k_2M*μ[ea]*R_moon^5)/(x^2+y^2+z^2)^2.5*x*y
+        @test m1[1, 2] ≈ -(K2M*GM[ea]*R_moon^5)/(x^2+y^2+z^2)^2.5*x*y
         ωm = [4.5737241859914330E-05, -2.1898617456729500E-06, 2.2994486018992250E-01]
         m2 = ITM2(ωm..., consts)
         @test issymmetric(m2)
-        @test abs(tr(m2)) ≤ 1e-14*(k_2M*R_moon^5/3)*sum(abs2, ωm)
-        @test m2[1, 2] ≈ (k_2M*R_moon^5/3)*ωm[1]*ωm[2]
+        @test abs(tr(m2)) ≤ 1e-14*(K2M*R_moon^5/3)*sum(abs2, ωm)
+        @test m2[1, 2] ≈ (K2M*R_moon^5/3)*ωm[1]*ωm[2]
 
         # Mantle moment of inertia: Moon-Earth vector rotated to the mantle frame
         q = zeros(66)
@@ -305,9 +308,9 @@ end
         r = Rz(eulang[3])*Rx(eulang[2])*Rz(eulang[1])*[x, y, z]
         I_m = PE.ITM(q, eulang, ωm, consts)
         @test issymmetric(I_m)
-        @test I_m ≈ (ITM_und - PE.I_c) + ITM1(r..., consts) + ITM2(ωm..., consts) rtol = 1e-14
+        @test I_m ≈ (ITM_und - I_c) + ITM1(r..., consts) + ITM2(ωm..., consts) rtol = 1e-14
         # Time-dependent part alone (a wrong frame would change it at O(1))
-        @test I_m - (ITM_und - PE.I_c) ≈ ITM1(r..., consts) + ITM2(ωm..., consts) rtol = 1e-6
+        @test I_m - (ITM_und - I_c) ≈ ITM1(r..., consts) + ITM2(ωm..., consts) rtol = 1e-6
     end
 
     @testset "Initial conditions (Table 7)" begin
