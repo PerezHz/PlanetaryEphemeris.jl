@@ -285,13 +285,14 @@ end
         @test (PE.I_c[3, 3] - PE.I_c[1, 1])/PE.I_c[3, 3] ≈ 2.4623904789198150E-04 rtol = 1e-10
 
         # Time-dependent part of the mantle moment of inertia, eq. (41)
+        consts = DE430Constants()
         x, y, z = -8.0817735147818490E-04, -1.9946299854970130E-03, -1.0872626830706890E-03
-        m1 = ITM1(x, y, z)
+        m1 = ITM1(x, y, z, consts)
         @test issymmetric(m1)
         @test abs(tr(m1)) ≤ 1e-14*maximum(abs, m1)
         @test m1[1, 2] ≈ -(k_2M*μ[ea]*R_moon^5)/(x^2+y^2+z^2)^2.5*x*y
         ωm = [4.5737241859914330E-05, -2.1898617456729500E-06, 2.2994486018992250E-01]
-        m2 = ITM2(ωm...)
+        m2 = ITM2(ωm..., consts)
         @test issymmetric(m2)
         @test abs(tr(m2)) ≤ 1e-14*(k_2M*R_moon^5/3)*sum(abs2, ωm)
         @test m2[1, 2] ≈ (k_2M*R_moon^5/3)*ωm[1]*ωm[2]
@@ -302,11 +303,11 @@ end
         q[3mo-2:3mo] .= q[3ea-2:3ea] .+ [x, y, z]
         eulang = [0.00512830031411853500, 0.38239278420173690000, 1.29416700274878300000]
         r = Rz(eulang[3])*Rx(eulang[2])*Rz(eulang[1])*[x, y, z]
-        I_m = PE.ITM(q, eulang, ωm)
+        I_m = PE.ITM(q, eulang, ωm, consts)
         @test issymmetric(I_m)
-        @test I_m ≈ (ITM_und - PE.I_c) + ITM1(r...) + ITM2(ωm...) rtol = 1e-14
+        @test I_m ≈ (ITM_und - PE.I_c) + ITM1(r..., consts) + ITM2(ωm..., consts) rtol = 1e-14
         # Time-dependent part alone (a wrong frame would change it at O(1))
-        @test I_m - (ITM_und - PE.I_c) ≈ ITM1(r...) + ITM2(ωm...) rtol = 1e-6
+        @test I_m - (ITM_und - PE.I_c) ≈ ITM1(r..., consts) + ITM2(ωm..., consts) rtol = 1e-6
     end
 
     @testset "Initial conditions (Table 7)" begin
