@@ -51,6 +51,10 @@ function parse_commandline()
             help = "Initial conditions file"
             arg_type = String
             default = joinpath(pkgdir(PlanetaryEphemeris), "data", "de430ic.txt")
+        "--output", "-o"
+            help = "Output (.jld2) ephemeris file"
+            arg_type = String
+            required = true
         "--nyears"
             help = "Number of years"
             arg_type = Float64
@@ -76,22 +80,19 @@ function parse_commandline()
                 planets, Moon, Pluto and the 16 most massive asteroids)"
             arg_type = AbstractVector{Int}
             default = 1:(11+16)
-        "--output", "-o"
-            help = "Output (.jld2) ephemeris file"
-            arg_type = String
     end
 
     s.epilog = """
         examples:\n
         \n
         # Multi-threaded\n
-        julia -t 10 --project de430.jl -p ../data/de430params.txt -i ../data/de430ic.txt --nyears 100.0\n
+        julia -t 10 --project de430.jl -p ../data/de430params.txt -i ../data/de430ic.txt --nyears 100.0 -o de430.jld2\n
         \n
         # Single-threaded\n
-        julia --project de430.jl -p ../data/de430params.txt -i ../data/de430ic.txt --nyears 100.0\n
+        julia --project de430.jl -p ../data/de430params.txt -i ../data/de430ic.txt --nyears 100.0 -o de430.jld2\n
         \n
         # Save the Sun, planets, Moon, Pluto and Ceres only\n
-        julia -t 10 --project de430.jl --nyears 100.0 --bodyind 1:12\n
+        julia -t 10 --project de430.jl --nyears 100.0 -o de430.jld2 --bodyind 1:12\n
         \n
     """
 
@@ -121,6 +122,10 @@ function main()
     icfile::String = parsed_args["initcond"]
     println("• Initial conditions file: ", icfile)
 
+    # Output ephemeris file
+    output::String = parsed_args["output"]
+    println("• Output ephemeris file: ", output)
+
     # Initial conditions and their epoch [JD TDB]
     jd0, q0 = read_initial_conditions(icfile)
     println("• Initial date: ", julian2datetime(jd0))
@@ -148,11 +153,6 @@ function main()
     # Body indices in output
     bodyind::AbstractVector{Int} = parsed_args["bodyind"]
     println("• Body indices in output: ", bodyind)
-
-    # Output file (checked before integrating, so a long run is not lost)
-    isnothing(parsed_args["output"]) && error("Missing output file (--output)")
-    output::String = parsed_args["output"]
-    println("• Output file: ", output)
 
     # Planetary ephemeris problem
     tspan = (jd0, jd0 + nyears * yr)
