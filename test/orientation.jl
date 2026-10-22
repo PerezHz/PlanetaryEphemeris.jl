@@ -314,7 +314,7 @@ end
     end
 
     @testset "Initial conditions (Table 7)" begin
-        q0 = read_initial_conditions(joinpath(pkgdir(PlanetaryEphemeris), "data", "de430ic.txt"))
+        _, q0 = read_initial_conditions(joinpath(pkgdir(PlanetaryEphemeris), "data", "de430ic.txt"))
         N = (length(q0) - 13) ÷ 6
         mantle = [0.00512830031411853500, 0.38239278420173690000, 1.29416700274878300000,
                   0.00004573724185991433, -0.00000218986174567295, 0.22994486018992250000]
