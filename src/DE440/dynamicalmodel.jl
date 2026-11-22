@@ -1056,17 +1056,17 @@ function DE440_bwd!(dq, q, params, t)
     p_E_3 = (RotM[3,1,mo]*p_E_I_1) + ((RotM[3,2,mo]*p_E_I_2) + (RotM[3,3,mo]*p_E_I_3))
 
     # Evaluate equation (44) https://ui.adsabs.harvard.edu/abs/2014IPNPR.196C...1F%2F/abstract
-    # in lunar mantle frame coords
+    # in lunar mantle frame coords, with the total (mantle + core) lunar moment of inertia
 
     # I*e_r
-    I_er_EM_1 = (I_m_t[1,1]*er_EM_1) + ((I_m_t[1,2]*er_EM_2) + (I_m_t[1,3]*er_EM_3))
-    I_er_EM_2 = (I_m_t[2,1]*er_EM_1) + ((I_m_t[2,2]*er_EM_2) + (I_m_t[2,3]*er_EM_3))
-    I_er_EM_3 = (I_m_t[3,1]*er_EM_1) + ((I_m_t[3,2]*er_EM_2) + (I_m_t[3,3]*er_EM_3))
+    I_er_EM_1 = (I_M_t[1,1]*er_EM_1) + ((I_M_t[1,2]*er_EM_2) + (I_M_t[1,3]*er_EM_3))
+    I_er_EM_2 = (I_M_t[2,1]*er_EM_1) + ((I_M_t[2,2]*er_EM_2) + (I_M_t[2,3]*er_EM_3))
+    I_er_EM_3 = (I_M_t[3,1]*er_EM_1) + ((I_M_t[3,2]*er_EM_2) + (I_M_t[3,3]*er_EM_3))
 
     # I*p_E
-    I_p_E_1 = (I_m_t[1,1]*p_E_1) + ((I_m_t[1,2]*p_E_2) + (I_m_t[1,3]*p_E_3))
-    I_p_E_2 = (I_m_t[2,1]*p_E_1) + ((I_m_t[2,2]*p_E_2) + (I_m_t[2,3]*p_E_3))
-    I_p_E_3 = (I_m_t[3,1]*p_E_1) + ((I_m_t[3,2]*p_E_2) + (I_m_t[3,3]*p_E_3))
+    I_p_E_1 = (I_M_t[1,1]*p_E_1) + ((I_M_t[1,2]*p_E_2) + (I_M_t[1,3]*p_E_3))
+    I_p_E_2 = (I_M_t[2,1]*p_E_1) + ((I_M_t[2,2]*p_E_2) + (I_M_t[2,3]*p_E_3))
+    I_p_E_3 = (I_M_t[3,1]*p_E_1) + ((I_M_t[3,2]*p_E_2) + (I_M_t[3,3]*p_E_3))
 
     # e_r × (I*e_r)
     er_EM_cross_I_er_EM_1 = (er_EM_2*I_er_EM_3) - (er_EM_3*I_er_EM_2)
@@ -1088,9 +1088,11 @@ function DE440_bwd!(dq, q, params, t)
     p_E_cross_I_p_E_2 = (p_E_3*I_p_E_1) - (p_E_1*I_p_E_3)
     p_E_cross_I_p_E_3 = (p_E_1*I_p_E_2) - (p_E_2*I_p_E_1)
 
+    # sin(ϕ_{M,E}) = e_r ⋅ p_E, see eq. (44)
+    sinϕEM = ((er_EM_1*p_E_1) + (er_EM_2*p_E_2)) + (er_EM_3*p_E_3)
     # Coefficients of first and second terms inside {} in eq. (44)
-    one_minus_7sin2ϕEM = one_t - (7((sin_ϕ[ea,mo])^2))
-    two_sinϕEM = 2sin_ϕ[ea,mo]
+    one_minus_7sin2ϕEM = one_t - (7(sinϕEM^2))
+    two_sinϕEM = 2sinϕEM
 
     # Overall numerical factor in eq. (44) / r_{EM}^5
     N_MfigM_figE_factor_div_rEMp5 = (N_MfigM_figE_factor/(r_p1d2[mo,ea]^5))
@@ -2445,17 +2447,17 @@ function DE440!(dq, q, params, t)
     p_E_3 = (RotM[3,1,mo]*p_E_I_1) + ((RotM[3,2,mo]*p_E_I_2) + (RotM[3,3,mo]*p_E_I_3))
 
     # Evaluate equation (44) https://ui.adsabs.harvard.edu/abs/2014IPNPR.196C...1F%2F/abstract
-    # in lunar mantle frame coords
+    # in lunar mantle frame coords, with the total (mantle + core) lunar moment of inertia
 
     # I*e_r
-    I_er_EM_1 = (I_m_t[1,1]*er_EM_1) + ((I_m_t[1,2]*er_EM_2) + (I_m_t[1,3]*er_EM_3))
-    I_er_EM_2 = (I_m_t[2,1]*er_EM_1) + ((I_m_t[2,2]*er_EM_2) + (I_m_t[2,3]*er_EM_3))
-    I_er_EM_3 = (I_m_t[3,1]*er_EM_1) + ((I_m_t[3,2]*er_EM_2) + (I_m_t[3,3]*er_EM_3))
+    I_er_EM_1 = (I_M_t[1,1]*er_EM_1) + ((I_M_t[1,2]*er_EM_2) + (I_M_t[1,3]*er_EM_3))
+    I_er_EM_2 = (I_M_t[2,1]*er_EM_1) + ((I_M_t[2,2]*er_EM_2) + (I_M_t[2,3]*er_EM_3))
+    I_er_EM_3 = (I_M_t[3,1]*er_EM_1) + ((I_M_t[3,2]*er_EM_2) + (I_M_t[3,3]*er_EM_3))
 
     # I*p_E
-    I_p_E_1 = (I_m_t[1,1]*p_E_1) + ((I_m_t[1,2]*p_E_2) + (I_m_t[1,3]*p_E_3))
-    I_p_E_2 = (I_m_t[2,1]*p_E_1) + ((I_m_t[2,2]*p_E_2) + (I_m_t[2,3]*p_E_3))
-    I_p_E_3 = (I_m_t[3,1]*p_E_1) + ((I_m_t[3,2]*p_E_2) + (I_m_t[3,3]*p_E_3))
+    I_p_E_1 = (I_M_t[1,1]*p_E_1) + ((I_M_t[1,2]*p_E_2) + (I_M_t[1,3]*p_E_3))
+    I_p_E_2 = (I_M_t[2,1]*p_E_1) + ((I_M_t[2,2]*p_E_2) + (I_M_t[2,3]*p_E_3))
+    I_p_E_3 = (I_M_t[3,1]*p_E_1) + ((I_M_t[3,2]*p_E_2) + (I_M_t[3,3]*p_E_3))
 
     # e_r × (I*e_r)
     er_EM_cross_I_er_EM_1 = (er_EM_2*I_er_EM_3) - (er_EM_3*I_er_EM_2)
@@ -2477,9 +2479,11 @@ function DE440!(dq, q, params, t)
     p_E_cross_I_p_E_2 = (p_E_3*I_p_E_1) - (p_E_1*I_p_E_3)
     p_E_cross_I_p_E_3 = (p_E_1*I_p_E_2) - (p_E_2*I_p_E_1)
 
+    # sin(ϕ_{M,E}) = e_r ⋅ p_E, see eq. (44)
+    sinϕEM = ((er_EM_1*p_E_1) + (er_EM_2*p_E_2)) + (er_EM_3*p_E_3)
     # Coefficients of first and second terms inside {} in eq. (44)
-    one_minus_7sin2ϕEM = one_t - (7((sin_ϕ[ea,mo])^2))
-    two_sinϕEM = 2sin_ϕ[ea,mo]
+    one_minus_7sin2ϕEM = one_t - (7(sinϕEM^2))
+    two_sinϕEM = 2sinϕEM
 
     # Overall numerical factor in eq. (44) / r_{EM}^5
     N_MfigM_figE_factor_div_rEMp5 = (N_MfigM_figE_factor/(r_p1d2[mo,ea]^5))
