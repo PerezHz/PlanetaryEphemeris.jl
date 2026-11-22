@@ -41,6 +41,7 @@ include("barycenter.jl")
 
 include("trivial.jl")
 include("DE430/params.jl")
+include("DE430/legacy.jl")
 include("DE430/earthorientation.jl")
 include("DE430/moonorientation.jl")
 include("DE440/earthorientation.jl")

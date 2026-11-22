@@ -116,6 +116,16 @@ end
         @test isa(consts_128.JSEM, Matrix{Float128})
         @test consts_128.GM == Float128.(consts_64.GM)
 
+        # Deprecated DE430 global constants (used by NEOs.jl)
+        @test PE.μ == consts_64.GM
+        @test PE.RE / au == consts_64.RE_au
+        @test PE.J2E == consts_64.J2E
+        @test PE.J3E * (PE.RE / au)^3 == consts_64.JSEM[ea, 3]
+        @test PE.R_sun == params["ASUN"] / au
+        @test (PE.α_p_sun, PE.δ_p_sun) == (consts_64.SUNPOLERA, consts_64.SUNPOLEDEC)
+        @test length(PE.de430_343ast_ids) == 343
+        @test PE.de430_343ast_ids[1:4] == [1, 4, 2, 10]
+
         # DE440Constants and DE440Params
         jd0_440, q0_440 = read_initial_conditions(DE440_IC_FILE)
         params_440 = DE440Params(DE440_JD0, q0_440, _order)
