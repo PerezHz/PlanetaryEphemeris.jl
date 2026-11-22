@@ -70,6 +70,6 @@ const ω_E = daysec*7.2921151467e-5 # (7.2921151467e-5 rad/sec)*daysec -> rad/da
 
 const L_G = 6.969290134e-10 # rate of Terrestrial Time (TT) wrt Geocentric Coordinate Time (TCG)
 const L_B = 1.550519768e-8  # rate of TDB wrt TCB
-const TDB_0 = -65.5e-6daysec # initial offset (days)
-const T_0 = 2443144.5003725 # Julian day
+const TDB_0 = -65.5e-6/daysec # TDB - TT at T_0 (days)
+const T_0 = 2443144.5003725 # 1977 January 1, 0h TAI (Julian day)
 const one_plus_L_B_minus_L_G = 1 + L_B - L_G

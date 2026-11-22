@@ -381,6 +381,14 @@ end
             @test norm(posvel_jpl_ju(et) - posvel_pe_ju(t), Inf) < 1E-13
         end
 
+        # TT-TDB computed from the ephemeris with the same expression as DE430!, anchored
+        # at the initial condition
+        ttmtdb_sol = PE.ttmtdb(sol, params.consts; t0 = sol.t[1], ttmtdb0 = q0[6N+13])
+        @test ttmtdb_sol.t == sol.t
+        @test all(abs(ttmtdb_sol(t) - ttmtdb_pe(t)) < 1E-15 for t in tv)
+        # The default epoch T_0 (1977) is outside the time span of sol
+        @test_throws AssertionError PE.ttmtdb(sol, params.consts)
+
         # TO DO: test propagation with Float128
 
     end
