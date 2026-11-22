@@ -2270,9 +2270,10 @@ function DE430!(dq, q, params, t)
 
     # TT-TDB
 
-    # Contribution to TT-TDB due to Solar J2
+    # Contribution to TT-TDB due to Solar J2, with the latitude of the Earth relative to the
+    # Sun's equator, sin_ϕ[ea,su]
     # See equation (7) in page 7 of https://ui.adsabs.harvard.edu/abs/2014IPNPR.196C...1F%2F/abstract
-    w_LE = (newtonianCoeff[su,ea]*J2_t[su])*((one_t - (3(sin_ϕ[su,ea]^2)))/2)
+    w_LE = (newtonianCoeff[su,ea]*J2_t[su])*((one_t - (3(sin_ϕ[ea,su]^2)))/2)
 
     # Contributions of order 1/c^2 to TT-TDB
     # See equation (2) of https://ui.adsabs.harvard.edu/abs/2009A%26A...507.1675F/abstract
