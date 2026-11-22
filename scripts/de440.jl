@@ -27,6 +27,21 @@ end
 const DE440_BODYIND = vcat(1:11, [55, 66, 69, 80, 81, 82, 83, 84, 85, 86, 88, 89, 90, 91,
     92, 93])
 
+# NAIF ids of the first `N` bodies in the initial conditions file `filename`; the Kuiper
+# belt masses have no NAIF id and are returned as `nothing`
+function read_spkids(filename::AbstractString, N::Int)
+    spkids = Vector{Union{Nothing, Int}}(undef, N)
+    for line in eachline(filename)
+        line = strip(line)
+        (isempty(line) || startswith(line, '#')) && continue
+        # The x coordinate of the `j`-th body has index `3j-2`
+        fields = split(line)
+        i = parse(Int, fields[1])
+        (i ≤ 3N && i % 3 == 1) && (spkids[(i + 2) ÷ 3] = tryparse(Int, fields[2]))
+    end
+    return spkids
+end
+
 function parse_commandline()
 
     s = ArgParseSettings()
@@ -147,6 +162,12 @@ function main()
     # Body indices in output
     bodyind::AbstractVector{Int} = parsed_args["bodyind"]
     println("• Body indices in output: ", bodyind)
+    # NAIF ids of the bodies in output (checked before integrating, so a long run is not
+    # lost)
+    spkids = read_spkids(icfile, numberofbodies(q0))[bodyind]
+    any(isnothing, spkids) && error("Kuiper belt masses have no NAIF id and cannot be \
+        saved; remove them from --bodyind")
+    spkids = Vector{Int}(spkids)
 
     # Planetary ephemeris problem
     tspan = (jd0, jd0 + nyears * yr)
@@ -162,12 +183,21 @@ function main()
     println( "Final time of integration: ", string(julian2datetime(PE.tspan[2])))
     @time sol = propagate(PE; maxsteps, order, abstol, parse_eqs)
 
-    # Save results
-    # Select the `bodyind`-th bodies and the lunar mantle and core Euler angles and
-    # angular velocities (DE440 does not integrate TT-TDB)
+    # Bodies in output and lunar mantle and core Euler angles (DE440 does not integrate
+    # TT-TDB)
     sseph = selecteph(sol, bodyind; euler = true, ttmtdb = false)
-    println("Saving ephemeris to file: ", output)
-    jldsave(output; sseph)
+    # Gravitational parameters [au^3/day^2] of the bodies in output
+    μ = consts.GM[bodyind]
+    # Ephemeris model and model parameters used by NEOs.jl, with the names and units of
+    # the JPL DE440 technical comments file (same as scripts/spice_to_pe.jl): Earth's
+    # equatorial radius [km] and second and third zonal harmonics
+    model = "DE440"
+    allparams = read_parameters(paramsfile)
+    params = Dict{String, Float64}(name => allparams[name] for name in ("RE", "J2E", "J3E"))
+
+    # Save results
+    jldsave(output; sseph, spkids, μ, model, params)
+    println("• Saved output to: ", output)
 
     return nothing
 end
