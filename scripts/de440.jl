@@ -89,6 +89,10 @@ function parse_commandline()
                 planets, Moon, Pluto and the 16 most massive asteroids)"
             arg_type = AbstractVector{Int}
             default = DE440_BODYIND
+        "--ttmtdb0"
+            help = "TT-TDB at the initial epoch [s] (default: integrate TT-TDB from \
+                its value at 1977 January 1, 0h TAI, which must be within the time span)"
+            arg_type = Float64
     end
 
     s.epilog = """
@@ -169,6 +173,18 @@ function main()
         saved; remove them from --bodyind")
     spkids = Vector{Int}(spkids)
 
+    # TT-TDB at the initial epoch [s]; if not given, TT-TDB is anchored at T_0 (1977
+    # January 1, 0h TAI), which must be within the time span (checked before integrating)
+    ttmtdb0::Union{Nothing, Float64} = parsed_args["ttmtdb0"]
+    T_0 = PlanetaryEphemeris.T_0
+    if isnothing(ttmtdb0)
+        min(jd0, jd0 + nyears * yr) ≤ T_0 ≤ max(jd0, jd0 + nyears * yr) || error("The \
+            time span does not contain 1977 January 1; give --ttmtdb0")
+        println("• TT-TDB anchored at JD ", T_0)
+    else
+        println("• TT-TDB at the initial epoch: ", ttmtdb0, " s")
+    end
+
     # Planetary ephemeris problem
     tspan = (jd0, jd0 + nyears * yr)
     consts = DE440Constants{Float64}(paramsfile)
@@ -183,9 +199,21 @@ function main()
     println( "Final time of integration: ", string(julian2datetime(PE.tspan[2])))
     @time sol = propagate(PE; maxsteps, order, abstol, parse_eqs)
 
-    # Bodies in output and lunar mantle and core Euler angles (DE440 does not integrate
-    # TT-TDB)
+    # TT-TDB [s], which DE440 does not integrate, from the ephemeris of all the bodies
+    t0 = isnothing(ttmtdb0) ? T_0 - J2000 : jd0 - J2000
+    if !(minimum(sol.t) ≤ t0 ≤ maximum(sol.t))
+        jldsave(output; sol)
+        error("The integration stopped before JD $(t0 + J2000) (maxsteps?), so TT-TDB \
+            cannot be computed. The full solution was saved to $output as `sol`")
+    end
+    printitle("TT-TDB", "-")
+    @time ttmtdb_sol = isnothing(ttmtdb0) ? PlanetaryEphemeris.ttmtdb(sol, consts) :
+        PlanetaryEphemeris.ttmtdb(sol, consts; t0, ttmtdb0)
+
+    # Bodies in output, lunar mantle and core Euler angles and TT-TDB (last column, as in
+    # DE430)
     sseph = selecteph(sol, bodyind; euler = true, ttmtdb = false)
+    sseph = TaylorSolution(sseph.t, hcat(sseph.p, ttmtdb_sol.p))
     # Gravitational parameters [au^3/day^2] of the bodies in output
     μ = consts.GM[bodyind]
     # Ephemeris model and model parameters used by NEOs.jl, with the names and units of

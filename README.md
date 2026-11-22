@@ -38,6 +38,10 @@ scripts may be called as:
 
 `julia -t <number-of-threads> --project de430.jl --help`
 
+DE430 integrates TT-TDB along the ephemeris; DE440 does not, so `de440.jl` computes it
+afterwards with `PlanetaryEphemeris.ttmtdb` (Folkner et al. 2014, eq. 5; Park et al.
+2021, eq. 3) and appends it to the output, as NEOs.jl expects.
+
 ## Earth orientation models
 
 `c2t_jpl_de430`/`t2c_jpl_de430` and `c2t_jpl_de440`/`t2c_jpl_de440` implement the Earth
