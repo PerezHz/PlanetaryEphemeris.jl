@@ -1,7 +1,7 @@
 # format   = PlanetaryEphemeris.jl parameters v1
 # model    = DE440
 # nbodies  = 420
-# nparams  = 497
+# nparams  = 498
 # sources  = de440_tech-comments.txt, Park et al. (2021), Folkner et al. (2014), Williams et al. (2013)
 # created  = 2026-10-20T11:10:28 by scripts/de440ic.jl
 #
@@ -430,6 +430,7 @@ ASUN        +6.9600000000000000E+05   km           de440_tech-comments.txt
 J2SUN       +2.1961391516529825E-07   -            de440_tech-comments.txt
 MOISUN      +6.8839999999999998E-02   -            de440_tech-comments.txt
 OMGSUN      +2.4756443290699712E-01   rad/day      de440_tech-comments.txt
+GMSDOT      -8.9999999999999995E-14   1/yr         de440_tech-comments.txt
 RE          +6.3781365999999998E+03   km           de440_tech-comments.txt
 J2E         +1.0826253900000000E-03   -            de440_tech-comments.txt
 J3E         -2.5324100000000000E-06   -            de440_tech-comments.txt

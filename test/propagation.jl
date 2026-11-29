@@ -135,6 +135,8 @@ end
         @test params_440.N == length(consts_440.GM) == 11 + 343 + 30 + 36
         @test length(q0_440) == 6 * params_440.N + 12
         @test all(consts_440.UJ_interaction[2:end, su])
+        @test consts_440.GMSDOT == -9.0e-14
+        @test consts_440.GMSDOT_GMS == consts_440.GMSDOT * consts_440.GM[su] / yr
         @test isa(DE440Constants{Float128}(DE440_PARAMS_FILE).CM, Matrix{Float128})
     end
 

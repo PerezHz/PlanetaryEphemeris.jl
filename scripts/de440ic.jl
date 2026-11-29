@@ -339,7 +339,8 @@ function main()
     end
     # ...followed by the parameters of the Sun, the Earth and the Moon
     # (name, unit) of the parameters listed in the technical comments file
-    sun_names = [("ASUN", "km"), ("J2SUN", "-"), ("MOISUN", "-"), ("OMGSUN", "rad/day")]
+    sun_names = [("ASUN", "km"), ("J2SUN", "-"), ("MOISUN", "-"), ("OMGSUN", "rad/day"),
+        ("GMSDOT", "1/yr")]
     earth_names = [("RE", "km"), ("J2E", "-"), ("J3E", "-"), ("J4E", "-"), ("J5E", "-"),
         ("J2EDOT", "1/yr"), ("K2E0", "-"), ("K2E1", "-"), ("K2E2", "-"), ("TAUE0", "day"),
         ("TAUE1", "day"), ("TAUE2", "day"), ("TAUER1", "day"), ("TAUER2", "day")]

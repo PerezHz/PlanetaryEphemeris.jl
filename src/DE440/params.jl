@@ -20,6 +20,8 @@ and derive the remaining quantities used by the model.
 - `R_sun::T`: Sun's radius [au].
 - `MOISUN::T`: Sun's polar moment of inertia divided by `M R^2`.
 - `OMGSUN::T`: Sun's rotation rate [rad/day].
+- `GMSDOT::T`: relative rate of change of the Sun's mass parameter [1/yr];
+    `GM[su]` is its value at J2000.0.
 - `EPSSRPE::T`, `EPSSRPM::T`: solar radiation pressure factors of the Earth and
     the Moon.
 - `RE_au::T`: Earth's radius [au].
@@ -53,6 +55,8 @@ and derive the remaining quantities used by the model.
 - `RotM_su::Matrix{T}`: space-fixed -> Sun-fixed coordinate transformation,
     `pole_rotation(deg2rad(SUNPOLERA), deg2rad(SUNPOLEDEC))`.
 - `J2EDOT_RE2::T`: rate of change of `J2E * RE_au^2`, `J2EDOT * RE_au^2 / yr` [au^2/day].
+- `GMSDOT_GMS::T`: rate of change of the Sun's mass parameter, `GMSDOT * GM[su] / yr`
+    [au^3/day^3].
 - `N_MfigM_figE_coeff::T`: numerical factor of the torque on the Moon's figure due to
     the Earth's figure, `7.5 * GM[ea]` [au^3/day^2].
 - `Rz_TAUER1::Matrix{T}`, `Rz_TAUER2::Matrix{T}`: rotations of the Earth by its rotational
@@ -84,6 +88,7 @@ struct DE440Constants{T <: Real}
     R_sun::T
     MOISUN::T
     OMGSUN::T
+    GMSDOT::T
     EPSSRPE::T
     EPSSRPM::T
     RE_au::T
@@ -121,6 +126,7 @@ struct DE440Constants{T <: Real}
     gp_S_fac::T
     RotM_su::Matrix{T}
     J2EDOT_RE2::T
+    GMSDOT_GMS::T
     N_MfigM_figE_coeff::T
     Rz_TAUER1::Matrix{T}
     Rz_TAUER2::Matrix{T}
@@ -174,6 +180,8 @@ struct DE440Constants{T <: Real}
         JS = [param("J2SUN")*R_sun^2]
         # Lense-Thirring and solar radiation pressure
         MOISUN, OMGSUN = param("MOISUN"), param("OMGSUN")
+        # Relative rate of change of the Sun's mass parameter (GM[su] is its value at J2000.0)
+        GMSDOT = param("GMSDOT")
         EPSSRPE, EPSSRPM = param("EPSSRPE"), param("EPSSRPM")
 
         # Earth
@@ -237,6 +245,8 @@ struct DE440Constants{T <: Real}
         RotM_su = pole_rotation(deg2rad(SUNPOLERA), deg2rad(SUNPOLEDEC))
         # Rate of change of J2E * RE_au^2 [au^2/day]
         J2EDOT_RE2 = J2EDOT*(RE_au^2)/yr
+        # Rate of change of the Sun's mass parameter [au^3/day^3]
+        GMSDOT_GMS = GMSDOT*GM[su]/yr
         # Numerical factor of the torque on the Moon's figure due to the Earth's figure
         N_MfigM_figE_coeff = 7.5*GM[ea]
         # Rotations of the Earth by its diurnal and semi-diurnal rotational time-lags
@@ -273,10 +283,10 @@ struct DE440Constants{T <: Real}
             $(join(sort!(collect(unused)), ", "))"))
 
         return new{T}(N_ext, GM, UJ_interaction, SUNPOLERA, SUNPOLEDEC, R_sun, MOISUN,
-            OMGSUN, EPSSRPE, EPSSRPM, RE_au, J2E, J2EDOT, JSEM, n1SEM, n2M,
+            OMGSUN, GMSDOT, EPSSRPE, EPSSRPM, RE_au, J2E, J2EDOT, JSEM, n1SEM, n2M,
             CM, SM, R_moon, K2M, TAUM, n_moon, ITM_und, I_c, k_ν, C_c_m_A_c, K2E0, K2E1,
             K2E2, TAUE0, TAUE1, TAUE2, TAUER0, TAUER1, TAUER2, tid_num_coeff, tid_frac_mo,
-            tid_frac_ea, GJ, srp_E_fac, srp_M_fac, gp_E_fac, gp_S_fac, RotM_su, J2EDOT_RE2, N_MfigM_figE_coeff, Rz_TAUER1,
+            tid_frac_ea, GJ, srp_E_fac, srp_M_fac, gp_E_fac, gp_S_fac, RotM_su, J2EDOT_RE2, GMSDOT_GMS, N_MfigM_figE_coeff, Rz_TAUER1,
             Rz_TAUER2, tid_coeff_M, tid_coeff_S, I_m_und, inv_I_m_und, inv_I_c, ITM1_coeff,
             ITM2_coeff, n_moon_p2)
     end

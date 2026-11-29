@@ -5,7 +5,8 @@
 # main-belt asteroids, the 30 Kuiper belt objects and the 36 point masses representing the
 # Kuiper belt ring included in the JPL DE440 ephemeris.
 # Effects considered are:
-# - Post-Newtonian point-mass accelerations between all bodies,
+# - Post-Newtonian point-mass accelerations between all bodies, with a time-varying mass
+#   parameter of the Sun (GMSDOT, only in DE440!),
 # - Figure-effects (oblateness) of the Earth (J_2, ..., J_5), the Moon (degree and order 6)
 #   and the Sun (J_2), including the interaction of the Sun's J_2 with all bodies,
 # - Lense-Thirring acceleration due to the Sun's angular momentum,
@@ -1175,6 +1176,11 @@ This function uses threads and includes all the effects in [`DE440_bwd!`](@ref) 
 - The tidal and rotational distortion of the lunar mantle moment of inertia, evaluated at
   time ``t - \tau_M``: see equations (46)-(55) in pages 8-9 of https://doi.org/10.3847/1538-3881/abd414.
 
+- A linear change in time of the Sun's mass parameter in the post-Newtonian point-mass
+  accelerations, ``GM_\odot(t) = GM_\odot(1 + \dot{\mu}_\odot(t - J2000.0))``, with
+  ``\dot{\mu}_\odot`` = `GMSDOT` [1/yr] (DE440 technical comments). The other terms
+  proportional to ``GM_\odot`` keep its J2000.0 value (relative change ≈ 1e-11 per century).
+
 - Tidal acceleration of the Moon due to tides raised on Earth by both the Moon and the Sun:
   see equation (32) in page 14 of https://ui.adsabs.harvard.edu/abs/2014IPNPR.196C...1F%2F/abstract
   (equation (36) in page 7 of https://doi.org/10.3847/1538-3881/abd414 has two typos). This
@@ -1202,6 +1208,7 @@ function DE440!(dq, q, params, t)
     local UJ_interaction = consts.UJ_interaction
     local RotM_su = consts.RotM_su
     local J2EDOT_RE2 = consts.J2EDOT_RE2
+    local GMSDOT_GMS = consts.GMSDOT_GMS
     local N_MfigM_figE_coeff = consts.N_MfigM_figE_coeff
     local JSEM = consts.JSEM
     local n1SEM = consts.n1SEM
@@ -1242,6 +1249,8 @@ function DE440!(dq, q, params, t)
     local one_t = one(t)
     # Days since J2000.0 (TDB)
     local dsj2k = t+(jd0-J2000)
+    # Sun's mass parameter at time t (linear in time with rate GMSDOT; GM[su] at J2000.0)
+    local GMS_t = GM[su] + (GMSDOT_GMS*dsj2k)
 
     # Short backward integration needed to evaluate time-delayed tidal interactions
 
@@ -1298,6 +1307,8 @@ function DE440!(dq, q, params, t)
     newtonZ = Array{S}(undef, N)      # Z-axis component
     # Newtonian coefficient, i.e., mass parameter / distance^3 -> \mu_i / r_{ij}^3
     newtonianCoeff = Array{S}(undef, N, N)
+    # Mass parameters at time t (only the Sun's varies)
+    GM_t = Array{S}(undef, N)
 
     # Post-Newtonian stuff
 
@@ -1640,11 +1651,14 @@ function DE440!(dq, q, params, t)
         newtonY[j] = zero_q_1
         newtonZ[j] = zero_q_1
         newtonianNb_Potential[j] = zero_q_1
+        # Mass parameters
+        GM_t[j] = GM[j] + zero_q_1
         # Fill first 3N elements of dq with velocities
         dq[3j-2] = q[3(N+j)-2]
         dq[3j-1] = q[3(N+j)-1]
         dq[3j  ] = q[3(N+j)  ]
     end
+    GM_t[su] = GMS_t
     # Fill extended-body accelerations with zeros
     for j in 1:N_ext
         accX[j] = zero_q_1
@@ -1693,7 +1707,7 @@ function DE440!(dq, q, params, t)
                 r_p7d2[i,j] = r_p2[i,j]^3.5                        # r_{ij}^7
 
                 # Newtonian coefficient, i.e., mass parameter / distance^3 -> \mu_i / r_{ij}^3
-                newtonianCoeff[i,j] =  GM[i]/r_p3d2[i,j]
+                newtonianCoeff[i,j] =  GM_t[i]/r_p3d2[i,j]
 
                 # Second term without (\mathbf{v}_i - \mathbf{v}_j)
                 pn2[i,j] = newtonianCoeff[i,j]*(( pn2x+pn2y ) + pn2z)
@@ -1705,7 +1719,7 @@ function DE440!(dq, q, params, t)
                 newton_acc_Z[i,j] = Z[i,j]*newtonianCoeff[i,j]    # Z-axis component
 
                 # Newtonian potential of 1 body \mu_i / r_{ij}
-                newtonian1b_Potential[i,j] = GM[i]/r_p1d2[i, j]
+                newtonian1b_Potential[i,j] = GM_t[i]/r_p1d2[i, j]
                 # Third term without newtonian accelerations \mathbf{a}_i
                 pn3[i,j] = 3.5newtonian1b_Potential[i,j]
                 # Full second term
