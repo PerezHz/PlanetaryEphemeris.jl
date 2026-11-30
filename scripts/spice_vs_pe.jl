@@ -16,7 +16,8 @@ const TTMTDB_ID = 1000000001
 const TTMTDB_CENTER = 1000000000
 # NAIF ids of the planets, the Moon and Pluto in PlanetaryEphemeris.jl ephemerides
 const PLANETS_IDS = [10, 199, 299, 399, 301, 4, 5, 6, 7, 8, 9]
-# Name of the lunar orientation frame defined for the comparison
+# Name of the lunar orientation frame defined for the comparison when no frame kernel
+# is given
 const PA_FRAME = "MOON_PA_PE_COMPARISON"
 
 function parse_commandline()
@@ -41,6 +42,10 @@ function parse_commandline()
         "--pck", "-p"
             help = "lunar orientation binary PCK (.bpc), e.g. moon_pa_de440_200625.bpc; \
                 if omitted, the lunar mantle Euler angles are not compared"
+            arg_type = String
+        "--fk", "-f"
+            help = "frame kernel (.tf) defining the frame of the lunar binary PCK, e.g. \
+                moon_de440_220930.tf; if omitted, an equivalent PCK frame is defined here"
             arg_type = String
         "--ids"
             help = "comma-separated NAIF ids of the bodies in the ephemeris file; only \
@@ -82,6 +87,8 @@ function parse_commandline()
         julia --project spice_vs_pe.jl -j de440.jld2 -k de440.bsp -o plots_de440\n
         \n
         julia --project spice_vs_pe.jl -j de430.jld2 -k de430t.bsp sb431-n16s.bsp -p moon_pa_de430_1550-2650.bpc -l "JPL DE430" -o plots_de430\n
+        \n
+        julia --project spice_vs_pe.jl -j de440.jld2 -k de440.bsp -p moon_pa_de440_200625.bpc -f moon_de440_220930.tf -o plots_de440\n
         \n
     """
 
@@ -257,7 +264,7 @@ end
 # differences PlanetaryEphemeris.jl - SPICE every `step` days. Keeping this in its own
 # function lets the (large) ephemeris be garbage collected before plotting
 function compare(ephfile::String, kernels::Vector{String}, pck::Union{Nothing, String},
-                 idsarg::Union{Nothing, String}, step::Float64,
+                 fk::Union{Nothing, String}, idsarg::Union{Nothing, String}, step::Float64,
                  d0::Union{Nothing, DateTime}, df::Union{Nothing, DateTime})
 
     # PlanetaryEphemeris.jl ephemeris
@@ -323,21 +330,28 @@ function compare(ephfile::String, kernels::Vector{String}, pck::Union{Nothing, S
             parameters in the ephemeris file, key `μ`)")
     end
 
-    # Lunar orientation binary PCK: define a PCK-based frame (centered at the Moon) for
-    # the frame class ID in the file, since no frame kernel is loaded
-    pa_id = 0
+    # Lunar orientation binary PCK: take the frame of its class ID from the frame kernel
+    # or, if none is given, define an equivalent PCK frame (class 2, centered at the Moon)
+    pa_id, pa_frame = 0, PA_FRAME
     if compare_eulang
         furnsh(pck)
         pck_ids = SpiceIntCell(10)
         pckfrm!(pck_ids, pck)
         @assert length(pck_ids) == 1 "$pck must contain exactly one frame class ID"
         pa_id = pck_ids[1]
-        pipool("FRAME_$PA_FRAME", [pa_id])
-        pcpool("FRAME_$(pa_id)_NAME", [PA_FRAME])
-        pipool("FRAME_$(pa_id)_CLASS", [2])
-        pipool("FRAME_$(pa_id)_CLASS_ID", [pa_id])
-        pipool("FRAME_$(pa_id)_CENTER", [MOON_ID])
-        println("• Lunar orientation frame class ID: ", pa_id)
+        if isnothing(fk)
+            pipool("FRAME_$PA_FRAME", [pa_id])
+            pcpool("FRAME_$(pa_id)_NAME", [PA_FRAME])
+            pipool("FRAME_$(pa_id)_CLASS", [2])
+            pipool("FRAME_$(pa_id)_CLASS_ID", [pa_id])
+            pipool("FRAME_$(pa_id)_CENTER", [MOON_ID])
+        else
+            furnsh(fk)
+            frame = ccifrm(2, pa_id)
+            @assert !isnothing(frame) "$fk defines no PCK frame with class ID $pa_id"
+            pa_frame = frame[2]
+        end
+        println("• Lunar orientation frame class ID: ", pa_id, " (", pa_frame, ")")
     end
 
     # Time span covered by both PlanetaryEphemeris.jl and SPICE
@@ -384,7 +398,7 @@ function compare(ephfile::String, kernels::Vector{String}, pck::Union{Nothing, S
     # R = R_z(ψ) R_x(θ) R_z(ϕ) and dR/dt = -[ω×] R, with ω the angular velocity in the
     # mantle frame
     function jpl_eulang(t)
-        S = sxform("J2000", PA_FRAME, t * daysec)
+        S = sxform("J2000", pa_frame, t * daysec)
         R, dR = S[1:3, 1:3], S[4:6, 1:3]
         ψ, θ, ϕ = m2eul(R, 3, 1, 3)
         W = -(dR * transpose(R)) .* daysec
@@ -488,6 +502,10 @@ function main()
     pck::Union{Nothing, String} = parsed_args["pck"]
     println("• Lunar orientation binary PCK: ", something(pck, "none"))
 
+    # Frame kernel of the lunar binary PCK
+    fk::Union{Nothing, String} = parsed_args["fk"]
+    println("• Frame kernel: ", something(fk, "none"))
+
     # Output directory
     outdir::String = parsed_args["outdir"]
     println("• Output directory: ", outdir)
@@ -509,7 +527,7 @@ function main()
 
     # Differences PlanetaryEphemeris.jl - SPICE
     (; ids, frames, ts, Δ, Δρ, Δttmtdb, Δeulang, Δa, cm_pe, cm_jpl, compare_ttmtdb,
-        compare_eulang, compare_gm) = compare(ephfile, kernels, pck, parsed_args["ids"],
+        compare_eulang, compare_gm) = compare(ephfile, kernels, pck, fk, parsed_args["ids"],
         step, parsed_args["start"], parsed_args["end"])
     N = length(ids)
     years = 2000 .+ ts ./ yr
