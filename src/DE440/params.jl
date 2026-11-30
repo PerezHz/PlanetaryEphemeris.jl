@@ -15,6 +15,9 @@ and derive the remaining quantities used by the model.
 - `GM::Vector{T}`: mass parameters [au^3/day^2].
 - `UJ_interaction::Matrix{Bool}`: whether the extended body `j` (column) interacts
     with the point mass `i` (row).
+- `PM_interaction::Matrix{Bool}`: whether bodies `i` and `j` interact as point masses:
+    `i ≠ j` and at least one of them is a major body (`1:N_ext`). Small bodies
+    (asteroids, Kuiper belt objects and ring) do not perturb each other.
 - `SUNPOLERA::T`, `SUNPOLEDEC::T`: right ascension and declination of the Sun's
     rotation pole [deg].
 - `R_sun::T`: Sun's radius [au].
@@ -83,6 +86,7 @@ struct DE440Constants{T <: Real}
     N_ext::Int
     GM::Vector{T}
     UJ_interaction::Matrix{Bool}
+    PM_interaction::Matrix{Bool}
     SUNPOLERA::T
     SUNPOLEDEC::T
     R_sun::T
@@ -171,6 +175,13 @@ struct DE440Constants{T <: Real}
         UJ_interaction[union(1:ea-1,ea+1:8), ea] .= true
         # Moon's grav potential interacts with Sun, Mercury, Venus, Earth, Mars, Jupiter and Saturn
         UJ_interaction[union(1:mo-1,mo+1:8), mo] .= true
+        # Matrix of point-mass interactions: small bodies (N_ext+1:N) interact only with
+        # the major bodies (1:N_ext), not with each other
+        PM_interaction = fill(true, N, N)
+        PM_interaction[N_ext+1:N, N_ext+1:N] .= false
+        for i in 1:N
+            PM_interaction[i, i] = false
+        end
 
         # Sun
         SUNPOLERA, SUNPOLEDEC = param("SUNPOLERA"), param("SUNPOLEDEC")
@@ -282,8 +293,8 @@ struct DE440Constants{T <: Real}
         isempty(unused) || throw(ArgumentError("Unknown parameters in $filename: \
             $(join(sort!(collect(unused)), ", "))"))
 
-        return new{T}(N_ext, GM, UJ_interaction, SUNPOLERA, SUNPOLEDEC, R_sun, MOISUN,
-            OMGSUN, GMSDOT, EPSSRPE, EPSSRPM, RE_au, J2E, J2EDOT, JSEM, n1SEM, n2M,
+        return new{T}(N_ext, GM, UJ_interaction, PM_interaction, SUNPOLERA, SUNPOLEDEC,
+            R_sun, MOISUN, OMGSUN, GMSDOT, EPSSRPE, EPSSRPM, RE_au, J2E, J2EDOT, JSEM, n1SEM, n2M,
             CM, SM, R_moon, K2M, TAUM, n_moon, ITM_und, I_c, k_ν, C_c_m_A_c, K2E0, K2E1,
             K2E2, TAUE0, TAUE1, TAUE2, TAUER0, TAUER1, TAUER2, tid_num_coeff, tid_frac_mo,
             tid_frac_ea, GJ, srp_E_fac, srp_M_fac, gp_E_fac, gp_S_fac, RotM_su, J2EDOT_RE2, GMSDOT_GMS, N_MfigM_figE_coeff, Rz_TAUER1,

@@ -6,7 +6,8 @@
 # Kuiper belt ring included in the JPL DE440 ephemeris.
 # Effects considered are:
 # - Post-Newtonian point-mass accelerations between all bodies, with a time-varying mass
-#   parameter of the Sun (GMSDOT, only in DE440!),
+#   parameter of the Sun (GMSDOT, only in DE440!); in DE440! small bodies (asteroids,
+#   Kuiper belt objects and ring) do not perturb each other,
 # - Figure-effects (oblateness) of the Earth (J_2, ..., J_5), the Moon (degree and order 6)
 #   and the Sun (J_2), including the interaction of the Sun's J_2 with all bodies,
 # - Lense-Thirring acceleration due to the Sun's angular momentum,
@@ -1176,6 +1177,11 @@ This function uses threads and includes all the effects in [`DE440_bwd!`](@ref) 
 - The tidal and rotational distortion of the lunar mantle moment of inertia, evaluated at
   time ``t - \tau_M``: see equations (46)-(55) in pages 8-9 of https://doi.org/10.3847/1538-3881/abd414.
 
+- Small bodies (asteroids, Kuiper belt objects and ring; bodies `N_ext+1:N`) interact as
+  point masses only with the Sun, the planets, the Moon and Pluto, not with each other
+  (see `PM_interaction` in [`DE440Constants`](@ref)), as in the discrete Kuiper belt
+  model of Pitjeva & Pitjev (2018), https://doi.org/10.1007/s10569-018-9853-5.
+
 - A linear change in time of the Sun's mass parameter in the post-Newtonian point-mass
   accelerations, ``GM_\odot(t) = GM_\odot(1 + \dot{\mu}_\odot(t - J2000.0))``, with
   ``\dot{\mu}_\odot`` = `GMSDOT` [1/yr] (DE440 technical comments). The other terms
@@ -1206,6 +1212,7 @@ function DE440!(dq, q, params, t)
     local N_ext = consts.N_ext
     local GM = consts.GM
     local UJ_interaction = consts.UJ_interaction
+    local PM_interaction = consts.PM_interaction
     local RotM_su = consts.RotM_su
     local J2EDOT_RE2 = consts.J2EDOT_RE2
     local GMSDOT_GMS = consts.GMSDOT_GMS
@@ -1668,8 +1675,8 @@ function DE440!(dq, q, params, t)
 
     Threads.@threads for j in 1:N
         for i in 1:N
-            # i == j && continue
-            if i == j
+            # Skip i == j and pairs of small bodies
+            if !PM_interaction[i,j]
                 continue
             else
                 # Difference in position \mathbf{r_i} - \mathbf{r_j}
@@ -1738,7 +1745,7 @@ function DE440!(dq, q, params, t)
                 # \sum_{i\neq l} \frac{\mu_i}{r_{il}}
                 temp_004 = newtonianNb_Potential[j] + newtonian1b_Potential[i, j]
                 newtonianNb_Potential[j] = temp_004
-            end # else (i != j)
+            end # else (PM_interaction[i,j])
         end #for, i
         # Velocity magnitude squared ||\mathbf{v}_i||^2
         v2[j] = ( (dq[3j-2]^2)+(dq[3j-1]^2) ) + (dq[3j]^2)
@@ -2103,8 +2110,8 @@ function DE440!(dq, q, params, t)
     =#
     Threads.@threads for j in 1:N
         for i in 1:N
-            # i == j && continue
-            if i == j
+            # Skip i == j and pairs of small bodies
+            if !PM_interaction[i,j]
                 continue
             else
                 # 4*\sum term inside {}
@@ -2142,8 +2149,8 @@ function DE440!(dq, q, params, t)
 
     Threads.@threads for j in 1:N
         for i in 1:N
-            # i == j && continue
-            if i == j
+            # Skip i == j and pairs of small bodies
+            if !PM_interaction[i,j]
                 continue
             else
 

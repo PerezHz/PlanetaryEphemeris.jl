@@ -135,6 +135,12 @@ end
         @test params_440.N == length(consts_440.GM) == 11 + 343 + 30 + 36
         @test length(q0_440) == 6 * params_440.N + 12
         @test all(consts_440.UJ_interaction[2:end, su])
+        # Small bodies interact only with the major bodies
+        PM = consts_440.PM_interaction
+        N_ext, N_440 = consts_440.N_ext, params_440.N
+        @test !any(PM[i, i] for i in 1:N_440)
+        @test !any(PM[N_ext+1:end, N_ext+1:end])
+        @test count(PM) == N_440 * (N_440 - 1) - (N_440 - N_ext) * (N_440 - N_ext - 1)
         @test consts_440.GMSDOT == -9.0e-14
         @test consts_440.GMSDOT_GMS == consts_440.GMSDOT * consts_440.GM[su] / yr
         @test isa(DE440Constants{Float128}(DE440_PARAMS_FILE).CM, Matrix{Float128})
