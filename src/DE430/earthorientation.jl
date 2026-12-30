@@ -340,10 +340,11 @@ end
 
 function t2c_jpl_de430(dsj2k::Taylor1{T}, zero_q::Taylor1{Taylor1{T}}) where {T <: Real}
     M = t2c_jpl_de430(dsj2k)
-    one_q = one(zero_q.coeffs[1])
-    _M_ = @. Taylor1(getfield(M, :coeffs) * one_q)
-    return _M_
+    return _orientation_matrix(M, zero_q)
 end
+
+t2c_jpl_de430(t::Taylor1{Taylor1{T}}, zero_q::Taylor1{Taylor1{T}}) where {T<:Real} =
+    t2c_jpl_de430(_orientation_time(t), zero_q)
 
 @doc raw"""
     t2c_jpl_de430!(M, ea, dsj2k::Taylor1{T}, zero_q, rotatBuf::Union{Nothing,RetAlloc{Taylor1{T}}})
@@ -395,6 +396,11 @@ function t2c_jpl_de430!(M::Array{Taylor1{Taylor1{T}},3}, ea::Int, dsj2k::Taylor1
     return M
 end
 
+
+function t2c_jpl_de430!(M::Array{Taylor1{Taylor1{T}},3}, ea::Int, dsj2k::Taylor1{Taylor1{T}},
+        zero_q::Taylor1{Taylor1{T}}, rotatBuf::Union{Nothing,RetAlloc{Taylor1{T}}}) where {T <: Real}
+    return t2c_jpl_de430!(M, ea, _orientation_time(dsj2k), zero_q, rotatBuf)
+end
 
 @doc raw"""
     c2t_jpl_de430(t::Number)
@@ -574,4 +580,15 @@ function c2t_jpl_de430(t::Taylor1{T}) where {T<:Real}
     rotatBuf = allocate_c2t_jpl_de430(t)
     c2t_jpl_de430!(t, rotatBuf)
     return rotatBuf.v2[12]
+end
+
+allocate_c2t_jpl_de430(t::Taylor1{Taylor1{T}}) where {T<:Real} =
+    allocate_c2t_jpl_de430(_orientation_time(t))
+
+c2t_jpl_de430!(t::Taylor1{Taylor1{T}}, rotatBuf::RetAlloc{Taylor1{T}}) where {T<:Real} =
+    c2t_jpl_de430!(_orientation_time(t), rotatBuf)
+
+function c2t_jpl_de430(t::Taylor1{Taylor1{T}}) where {T<:Real}
+    M = c2t_jpl_de430(_orientation_time(t))
+    return _orientation_matrix(M, t)
 end
