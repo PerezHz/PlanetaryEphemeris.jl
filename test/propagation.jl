@@ -100,6 +100,17 @@ end
         end
     end
 
+    @testset "DE430 parameters" begin
+        # The type of the buffer is independent of the type of the reference epoch.
+        for T in (Float64, Taylor1{Float64})
+            rv = TaylorIntegration.RetAlloc{Taylor1{T}}()
+            params = @inferred DE430Params(N, 11, J2000, rv)
+            @test fieldtype(typeof(params), :rv) === typeof(rv)
+            @test params.rv === rv
+            @test DE430Params{Float64}(N, 11, J2000, rv) === params
+        end
+    end
+
     @testset "Earth orientation model" begin
         using PlanetaryEphemeris: allocate_c2t_jpl_de430, t2c_jpl_de430!
 
