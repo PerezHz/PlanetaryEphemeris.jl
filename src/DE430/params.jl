@@ -1,5 +1,5 @@
 """
-    DE430Params{T <: Real}
+    DE430Params{T <: Real, R}
 
 Parameters for the JPL DE430 planetary ephemeris model.
 
@@ -9,15 +9,18 @@ Parameters for the JPL DE430 planetary ephemeris model.
 - `N_bwd::Int`: number of bodies used to compute time-delayed
     tidal interactions.
 - `jd0::T`: reference epoch [JDTDB].
-- `rv::RetAlloc{Taylor1{T}}`: time-delayed tidal interactions
+- `rv::R`: time-delayed tidal interactions
     buffer.
 """
-struct DE430Params{T <: Real}
+struct DE430Params{T <: Real, R}
     N::Int
     N_bwd::Int
     jd0::T
-    rv::RetAlloc{Taylor1{T}}
+    rv::R
 end
+
+DE430Params{T}(N, N_bwd, jd0, rv) where {T <: Real} =
+    DE430Params{T, typeof(rv)}(N, N_bwd, jd0, rv)
 
 # Outer constructor
 function DE430Params(jd0::T, q0::AbstractVector{T}, order::Int;
@@ -35,7 +38,7 @@ function DE430Params(jd0::T, q0::AbstractVector{T}, order::Int;
     _, rv = _determine_parsing!(parse_eqs, NBP_pN_A_J23E_J23M_J2S_threads!, t, qq_bwd,
                                 dqq_bwd, params_bwd)
 
-    return DE430Params{T}(N, N_bwd, jd0, rv)
+    return DE430Params(N, N_bwd, jd0, rv)
 end
 
 # Print method for DE430Params
