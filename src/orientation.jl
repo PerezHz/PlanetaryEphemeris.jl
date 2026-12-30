@@ -2,6 +2,22 @@
 
 # Orientation models: functions shared by the JPL DE430/431 and DE440/441 models
 
+# In jet transport with Taylor1 initial conditions, the coefficients of time
+# are constant polynomials in the initial perturbation. The Earth orientation
+# models only need the expansion in time.
+function _orientation_time(t::Taylor1{<:Taylor1})
+    all(c -> findlast(c) <= 0, t.coeffs) ||
+        throw(ArgumentError("Time must be independent of the initial perturbation"))
+    return Taylor1(map(constant_term, t.coeffs))
+end
+
+# Write each coefficient of the rotation matrix as a constant polynomial
+# of the same order as the initial perturbation.
+function _orientation_matrix(M, q::Taylor1{<:Taylor1})
+    one_q = one(constant_term(q))
+    return @. Taylor1(getfield(M, :coeffs) * one_q)
+end
+
 # The rotation matrices are defined by
 
 @doc raw"""

@@ -6,6 +6,7 @@
 
 using PlanetaryEphemeris
 using TaylorSeries
+using TaylorIntegration: taylorinteg
 using LinearAlgebra
 using Test
 import SOFA
@@ -493,4 +494,46 @@ end
         end
     end
 
+end
+
+@testset "Earth orientation with Taylor1 initial conditions" begin
+    ξ = Taylor1(2)
+    x0 = 1 + ξ
+    t0 = 3.5
+    τ = t0 + Taylor1(16)
+    t = Taylor1([c * one(ξ) for c in τ.coeffs])
+    zq = zero(t)
+
+    for (c2t, t2c, t2c!, allocate) in (
+            (c2t_jpl_de430, t2c_jpl_de430, PE.t2c_jpl_de430!, PE.allocate_c2t_jpl_de430),
+            (c2t_jpl_de440, t2c_jpl_de440, PE.t2c_jpl_de440!, PE.allocate_c2t_jpl_de440))
+        rotatBuf = allocate(t)
+        M = [zero(zq) for _ in 1:3, _ in 1:3, _ in 1:1]
+        M_ref = t2c(τ, zq)
+        @test c2t(t) == permutedims(M_ref)
+        @test t2c(t) == M_ref
+        @test t2c(t, zq) == M_ref
+        @test t2c!(M, 1, t, zq, nothing) == M_ref
+        @test t2c!(M, 1, t, zq, rotatBuf) === M
+        @test M[:, :, 1] == M_ref
+
+        # A perturbation in any coefficient of time must not be discarded.
+        perturbed = deepcopy(t)
+        perturbed[1][1] = 1.0
+        @test_throws ArgumentError t2c!(M, 1, perturbed, zq, rotatBuf)
+
+        # Reuse the buffers at each integration step. The rotation is
+        # independent of the initial perturbation.
+        function rotation!(dx, x, p, t)
+            t2c!(M, 1, t, zq, rotatBuf)
+            dx[1] = M[1, 1, 1] * x[1]
+            return nothing
+        end
+        f(x, p, t) = t2c(t)[1, 1] * x
+        ref = taylorinteg(f, 1.0, t0, t0 + 0.5, 16, 1e-14; parse_eqs=false)
+        sol = taylorinteg(rotation!, [x0], t0, t0 + 0.5, 16, 1e-14;
+                          parse_eqs=false, maxstepsize=0.125)
+        @test last(sol.t) == last(ref.t) == t0 + 0.5
+        @test last(sol.x) ≈ x0 * last(ref.x)
+    end
 end
