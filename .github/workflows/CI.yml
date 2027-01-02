@@ -61,8 +61,19 @@ jobs:
             ${{ runner.os }}-test-${{ env.cache-name }}-
             ${{ runner.os }}-test-
             ${{ runner.os }}-
-      # - name: Use TaylorIntegration TaylorSolution branch
-      #   run: julia --project=. -e 'import Pkg; Pkg.add(url="https://github.com/PerezHz/TaylorIntegration.jl", rev="jp/taylor-solution"); Pkg.instantiate()'
+      # Remove once TaylorIntegration 0.20.0 is registered.
+      - uses: actions/checkout@v6
+        with:
+          repository: PerezHz/TaylorIntegration.jl
+          ref: jp/taylorize-ir-default
+          path: TaylorIntegration.jl
+          persist-credentials: false
+      - name: Test against TaylorIntegration.jl PR 262
+        shell: julia --project=. --color=yes {0}
+        run: |
+          using Pkg
+          run(`git -C TaylorIntegration.jl rev-parse HEAD`)
+          Pkg.develop(path="TaylorIntegration.jl")
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
       - uses: julia-actions/julia-processcoverage@v1
